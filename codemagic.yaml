@@ -1,0 +1,27 @@
+workflows:
+  build-ipa:
+    name: Build JoJo ASBR IPA
+    max_build_duration: 120
+    environment:
+      xcode: 16.2
+    scripts:
+      - name: Install deps
+        script: |
+          brew install cmake python3 megatools xcodegen zstd spirv-cross
+          pip3 install pycryptodome
+      - name: Clone nxnative
+        script: |
+          git clone https://github.com/seedds/nxnative.git
+          cd nxnative
+      - name: Download game
+        script: |
+          megadl "https://mega.nz/file/VAUEFISC#J2angAfjwcKWwEbWaJ3tudvsItDiRtueGyzpVGmw6Lo" --path game.xci
+      - name: Download keys
+        script: |
+          megadl "https://mega.nz/file/wUkhlbZJ#ijaPsBH-Mvp1Dq5uB2CXwuz7ohGyBD3d2PvqcYEuLhw" --path prod.keys
+      - name: Build IPA
+        script: |
+          cd nxnative
+          ./build-ipa.sh --xci ../game.xci --keys ../prod.keys -o ../JoJoASBR.ipa
+    artifacts:
+      - JoJoASBR.ipa
