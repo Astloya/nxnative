@@ -7,12 +7,11 @@ workflows:
     scripts:
       - name: Install deps
         script: |
-          brew install cmake python3 megatools xcodegen zstd spirv-cross
-          pip3 install pycryptodome
+          brew install xcodegen zstd glslang megatools
+          pip3 install lz4 "capstone>=5,<6" fonttools nsz zbic pycryptodome
       - name: Clone nxnative
         script: |
           git clone https://github.com/seedds/nxnative.git
-          cd nxnative
       - name: Download game
         script: |
           megadl "https://mega.nz/file/VAUEFISC#J2angAfjwcKWwEbWaJ3tudvsItDiRtueGyzpVGmw6Lo" --path game.xci
@@ -21,7 +20,6 @@ workflows:
           megadl "https://mega.nz/file/wUkhlbZJ#ijaPsBH-Mvp1Dq5uB2CXwuz7ohGyBD3d2PvqcYEuLhw" --path prod.keys
       - name: Build IPA
         script: |
-          cd nxnative
-          ./build-ipa.sh --xci ../game.xci --keys ../prod.keys -o ../JoJoASBR.ipa
+          python3 nxnative/scripts/build_ipa_from_nsp.py game.xci -k prod.keys
     artifacts:
-      - JoJoASBR.ipa
+      - "*.ipa"
