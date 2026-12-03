@@ -1,34 +1,58 @@
 workflows:
-  build-ipa:
-    name: Build JoJo ASBR IPA
-    max_build_duration: 120
+  xci-to-nsp:
+    name: Convert XCI to NSP
+    max_build_duration: 60
     environment:
-      xcode: 16.2
+      vars:
+        KEYS_URL: $KEYS_URL        # set in codemagic env vars
+        XCI_FILE: $XCI_FILE        # filename of your .xci
+      python: 3.12.7
+
     scripts:
-      - name: Install deps
+      - name: Install dependencies
         script: |
-          brew install xcodegen zstd glslang megatools
-          pip3 install lz4 "capstone>=5,<6" fonttools nsz zbic pycryptodome
-      - name: Clone nxnative
+          pip install nsz --break-system-packages
+          pip install --upgrade pip --break-system-packages
+
+      - name: Setup switch keys
         script: |
-          git clone https://github.com/seedds/nxnative.git
-      - name: Download game
+          mkdir -p "$HOME/.switch"
+          if [ -n "$KEYS_URL" ]; then
+            curl -L "$KEYS_URL" -o "$HOME/.switch/prod.keys"
+          else
+            echo "$PROD_KEYS_B64" | base64 --decode > "$HOME/.switch/prod.keys"
+          fi
+          ls "$HOME/.switch/"
+
+      - name: Verify XCI input
         script: |
-          megadl "https://mega.nz/file/VAUEFISC#J2angAfjwcKWwEbWaJ3tudvsItDiRtueGyzpVGmw6Lo" --path game.xci
-      - name: Download keys
-        script: |
-          megadl "https://mega.nz/file/wUkhlbZJ#ijaPsBH-Mvp1Dq5uB2CXwuz7ohGyBD3d2PvqcYEuLhw" --path prod.keys
+          ls -lh *.xci || { echo "No XCI file found"; exit 1; }
+
       - name: Convert XCI to NSP
         script: |
-          mkdir -p ~/.switch
-          cp prod.keys ~/.switch/prod.keys
-          pip3 install nxc || true
-          python3 -m nsz -D game.xci -o game_nsp -k prod.keys
-          ls -la game_nsp/
-      - name: Build IPA
+          mkdir -p game_nsp
+          nsz \
+            --titlekeys "$HOME/.switch/prod.keys" \
+            -C game_nsp/ \
+            *.xci
+          ls -lh game_nsp/
+
+      - name: Verify output
         script: |
-          NSP=$(find game_nsp -name "*.nsp" | head -1)
-          echo "Using: $NSP"
-          python3 nxnative/scripts/build_ipa_from_nsp.py "$NSP" -k prod.keys
+          count=$(ls game_nsp/*.nsp 2>/dev/null | wc -l)
+          echo "NSP files generated: $count"
+          if [ "$count" -eq 0 ]; then
+            echo "Conversion failed — no NSP output"
+            exit 1
+          fi
+
     artifacts:
-      - "*.ipa"
+      - game_nsp/*.nsp
+
+    publishing:
+      email:
+        recipients:
+          - your@email.com
+        notify:
+          success: true
+          failure: true
