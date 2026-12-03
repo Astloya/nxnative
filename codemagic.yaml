@@ -6,6 +6,7 @@ workflows:
       vars:
         PROD_KEYS_B64: $PROD_KEYS_B64
         BUNDLE_ID: $BUNDLE_ID
+        MEGA_XCI_URL: $MEGA_XCI_URL
       xcode: latest
       cocoapods: default
 
@@ -13,10 +14,12 @@ workflows:
       - name: Install dependencies
         script: |
           pip install nsz --break-system-packages
+          brew install mega-cmd
 
-      - name: Verify XCI input
+      - name: Download XCI from Mega
         script: |
-          ls -lh *.xci || { echo "No XCI found"; exit 1; }
+          mega-get "$MEGA_XCI_URL" .
+          ls -lh *.xci || { echo "XCI download failed"; exit 1; }
 
       - name: Setup switch keys
         script: |
