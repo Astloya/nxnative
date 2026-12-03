@@ -1,71 +1,26 @@
 workflows:
   build-ipa:
-    name: Build IPA
-    max_build_duration: 60
+    name: Build JoJo ASBR IPA
+    max_build_duration: 120
     environment:
-      vars:
-        GAME_URL: $GAME_URL        # set in codemagic env vars
-        KEYS_URL: $KEYS_URL
-        CLONE_DIR: /Users/builder/clone
-
+      xcode: 16.2
     scripts:
       - name: Install deps
         script: |
-          brew install wget curl
-          # add whatever deps your build needs
-          pip3 install -r requirements.txt || true
-
+          brew install xcodegen zstd glslang megatools
+          pip3 install lz4 "capstone>=5,<6" fonttools nsz zbic pycryptodome
       - name: Clone nxnative
         script: |
-          git clone https://github.com/your-org/nxnative $CLONE_DIR
-          ls -la $CLONE_DIR   # verify it landed
-
+          git clone https://github.com/seedds/nxnative.git
       - name: Download game
         script: |
-          mkdir -p $CLONE_DIR
-          wget -O $CLONE_DIR/game.xci "$GAME_URL"
-          # verify file exists and isn't empty
-          if [ ! -f "$CLONE_DIR/game.xci" ]; then
-            echo "game.xci download failed"
-            exit 1
-          fi
-          echo "game.xci size: $(du -sh $CLONE_DIR/game.xci)"
-
+          megadl "https://mega.nz/file/VAUEFISC#J2angAfjwcKWwEbWaJ3tudvsItDiRtueGyzpVGmw6Lo" --path game.xci
       - name: Download keys
         script: |
-          wget -O $CLONE_DIR/keys.zip "$KEYS_URL"
-          unzip -o $CLONE_DIR/keys.zip -d $CLONE_DIR/keys
-          ls -la $CLONE_DIR/keys   # confirm keys unpacked
-
+          megadl "https://mega.nz/file/wUkhlbZJ#ijaPsBH-Mvp1Dq5uB2CXwuz7ohGyBD3d2PvqcYEuLhw" --path prod.keys
+          file prod.keys
       - name: Build IPA
         script: |
-          # hard verify before even attempting build
-          if [ ! -f "$CLONE_DIR/game.xci" ]; then
-            echo "[FATAL] game.xci not found at $CLONE_DIR/game.xci"
-            find /Users/builder -name "*.xci" 2>/dev/null
-            exit 1
-          fi
-
-          # your actual build command here
-          your-build-tool \
-            --input "$CLONE_DIR/game.xci" \
-            --keys "$CLONE_DIR/keys" \
-            --output "$CLONE_DIR/output/game.ipa"
-
-          # verify IPA was actually produced
-          if [ ! -f "$CLONE_DIR/output/game.ipa" ]; then
-            echo "[FATAL] IPA not produced"
-            exit 1
-          fi
-
-      - name: Publishing
-        script: |
-          # upload IPA wherever it needs to go
-          curl -T "$CLONE_DIR/output/game.ipa" "$PUBLISH_URL" \
-            -H "Authorization: Bearer $PUBLISH_TOKEN"
-
-      - name: Cleaning up
-        script: |
-          rm -rf $CLONE_DIR/game.xci
-          rm -rf $CLONE_DIR/keys.zip
-          echo "done. cleaned."
+          python3 nxnative/scripts/build_ipa_from_nsp.py game.xci -k prod.keys
+    artifacts:
+      - "*.ipa"
