@@ -7,7 +7,7 @@ workflows:
     scripts:
       - name: Install deps
         script: |
-          brew install xcodegen zstd glslang megatools
+          brew install xcodegen zstd glslang megatools dotnet
           pip3 install lz4 "capstone>=5,<6" fonttools nsz zbic pycryptodome
       - name: Clone nxnative
         script: |
@@ -18,9 +18,17 @@ workflows:
       - name: Download keys
         script: |
           megadl "https://mega.nz/file/wUkhlbZJ#ijaPsBH-Mvp1Dq5uB2CXwuz7ohGyBD3d2PvqcYEuLhw" --path prod.keys
-          file prod.keys
+      - name: Extract XCI to folder
+        script: |
+          pip3 install hactool || true
+          mkdir -p game_folder
+          python3 -c "
+          import subprocess, os
+          subprocess.run(['python3', '-m', 'nsz', '--extract', 'game.xci', '-o', 'game_folder', '-k', 'prod.keys'], check=True)
+          "
+          ls game_folder
       - name: Build IPA
         script: |
-          python3 nxnative/scripts/build_ipa_from_nsp.py game.xci -k prod.keys
+          python3 nxnative/scripts/build_ipa_from_nsp.py game_folder -k prod.keys
     artifacts:
       - "*.ipa"
