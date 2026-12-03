@@ -15,9 +15,12 @@ workflows:
         script: |
           pip install nsz --break-system-packages
           brew install megacmd
+          export PATH="/opt/homebrew/bin:$PATH"
+          which mega-get || find /opt/homebrew /usr/local -name "mega-get" 2>/dev/null
 
       - name: Download XCI from Mega
         script: |
+          export PATH="/opt/homebrew/bin:$PATH"
           mega-get "$MEGA_XCI_URL" .
           ls -lh *.xci || { echo "XCI download failed"; exit 1; }
 
