@@ -14,7 +14,7 @@ workflows:
       - name: Install dependencies
         script: |
           pip install nsz --break-system-packages
-          brew install mega-cmd
+          brew install megacmd
 
       - name: Download XCI from Mega
         script: |
