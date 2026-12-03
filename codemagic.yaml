@@ -4,10 +4,8 @@ workflows:
     max_build_duration: 120
     environment:
       vars:
-        KEYS_URL: $KEYS_URL
         PROD_KEYS_B64: $PROD_KEYS_B64
         BUNDLE_ID: $BUNDLE_ID
-        APPLE_ID: $APPLE_ID
       xcode: latest
       cocoapods: default
 
@@ -16,18 +14,19 @@ workflows:
         script: |
           pip install nsz --break-system-packages
 
-      - name: Setup switch keys
-        script: |
-          mkdir -p "$HOME/.switch"
-          if [ -n "$KEYS_URL" ]; then
-            curl -L "$KEYS_URL" -o "$HOME/.switch/prod.keys"
-          else
-            echo "$PROD_KEYS_B64" | base64 --decode > "$HOME/.switch/prod.keys"
-          fi
-
       - name: Verify XCI input
         script: |
           ls -lh *.xci || { echo "No XCI found"; exit 1; }
+
+      - name: Setup switch keys
+        script: |
+          mkdir -p "$HOME/.switch"
+          echo "$PROD_KEYS_B64" | base64 --decode > "$HOME/.switch/prod.keys"
+          if [ ! -s "$HOME/.switch/prod.keys" ]; then
+            echo "prod.keys empty or decode failed"
+            exit 1
+          fi
+          echo "keys loaded ok"
 
       - name: Convert XCI to NSP
         script: |
@@ -38,17 +37,16 @@ workflows:
             *.xci
           count=$(ls game_nsp/*.nsp 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then
-            echo "conversion failed — no NSP output"
+            echo "no NSP output"
             exit 1
           fi
           ls -lh game_nsp/
 
       - name: Copy game files into app bundle
         script: |
-          RESOURCES_DIR="ios/Runner/game_files"
-          mkdir -p "$RESOURCES_DIR"
-          cp game_nsp/*.nsp "$RESOURCES_DIR/"
-          ls -lh "$RESOURCES_DIR/"
+          mkdir -p ios/Runner/game_files
+          cp game_nsp/*.nsp ios/Runner/game_files/
+          ls -lh ios/Runner/game_files/
 
       - name: Install pods
         script: |
@@ -58,8 +56,7 @@ workflows:
         script: |
           xcode-project build-ipa \
             --workspace "ios/Runner.xcworkspace" \
-            --scheme "Runner" \
-            --archive-flags "-destination 'generic/platform=iOS'"
+            --scheme "Runner"
 
     artifacts:
       - build/ios/ipa/*.ipa
