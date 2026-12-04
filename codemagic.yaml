@@ -29,10 +29,12 @@ workflows:
       - name: Convert XCI to NSP
         script: |
           mkdir -p game_nsp
+          XCI_FILE=$(find . -name "*.xci" | head -1)
+          echo "converting: $XCI_FILE"
           nsz \
-            --titlekeys "$HOME/.switch/title.keys" \
-            -C game_nsp/ \
-            *.xci
+            --keys "$HOME/.switch/prod.keys" \
+            -o game_nsp/ \
+            "$XCI_FILE"
           count=$(ls game_nsp/*.nsp 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then
             echo "no NSP output"
