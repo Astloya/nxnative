@@ -29,12 +29,11 @@ workflows:
       - name: Convert XCI to NSP
         script: |
           mkdir -p game_nsp
+          curl -L https://github.com/nicoboss/4NXCI/releases/latest/download/4nxci-macos -o /usr/local/bin/4nxci
+          chmod +x /usr/local/bin/4nxci
           XCI_FILE=$(find . -name "*.xci" | head -1)
           echo "converting: $XCI_FILE"
-          nsz \
-            --keys "$HOME/.switch/prod.keys" \
-            -o game_nsp/ \
-            "$XCI_FILE"
+          4nxci "$XCI_FILE" -k "$HOME/.switch/prod.keys" -o game_nsp/
           count=$(ls game_nsp/*.nsp 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then
             echo "no NSP output"
