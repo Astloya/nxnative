@@ -22,24 +22,15 @@ workflows:
       - name: Setup switch keys
         script: |
           mkdir -p "$HOME/.switch"
-          echo "var length: ${#PROD_KEYS_B64}"
-          echo "first 20 chars: ${PROD_KEYS_B64:0:20}"
-          if [ -z "$PROD_KEYS_B64" ]; then
-            echo "PROD_KEYS_B64 is empty — not set in build_vars"
-            exit 1
-          fi
-          echo "$PROD_KEYS_B64" | tr -d ' \n\r' | base64 --decode > "$HOME/.switch/prod.keys"
-          if [ ! -s "$HOME/.switch/prod.keys" ]; then
-            echo "decode failed"
-            exit 1
-          fi
+          cp prod.keys "$HOME/.switch/prod.keys"
+          cp title.keys "$HOME/.switch/title.keys"
           echo "keys loaded ok"
 
       - name: Convert XCI to NSP
         script: |
           mkdir -p game_nsp
           nsz \
-            --titlekeys "$HOME/.switch/prod.keys" \
+            --titlekeys "$HOME/.switch/title.keys" \
             -C game_nsp/ \
             *.xci
           count=$(ls game_nsp/*.nsp 2>/dev/null | wc -l)
