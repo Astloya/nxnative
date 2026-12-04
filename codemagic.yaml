@@ -22,7 +22,7 @@ workflows:
       - name: Setup switch keys
         script: |
           mkdir -p "$HOME/.switch"
-          echo "$PROD_KEYS_B64" | base64 --decode > "$HOME/.switch/prod.keys"
+          echo "$PROD_KEYS_B64" | tr -d ' \n\r' | base64 --decode > "$HOME/.switch/prod.keys"
           if [ ! -s "$HOME/.switch/prod.keys" ]; then
             echo "prod.keys empty or decode failed"
             exit 1
