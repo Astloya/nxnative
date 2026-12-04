@@ -3,10 +3,8 @@ workflows:
     name: JoJo ASBR — Build IPA with Game Files
     max_build_duration: 120
     environment:
-      vars:
-        PROD_KEYS_B64: $PROD_KEYS_B64
-        BUNDLE_ID: $BUNDLE_ID
-        MEGA_XCI_URL: $MEGA_XCI_URL
+      groups:
+        - build_vars
       xcode: latest
       cocoapods: default
 
