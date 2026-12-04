@@ -1,7 +1,7 @@
 workflows:
   jojo-asbr-ipa:
     name: JoJo ASBR — Build IPA with Game Files
-    max_build_duration: 120
+    max_build_duration: 180
     environment:
       groups:
         - build_vars
