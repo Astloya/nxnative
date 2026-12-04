@@ -11,7 +11,6 @@ workflows:
     scripts:
       - name: Install dependencies
         script: |
-          pip install nsz --break-system-packages
           brew install megatools
 
       - name: Download XCI from Mega
@@ -26,26 +25,11 @@ workflows:
           cp title.keys "$HOME/.switch/title.keys"
           echo "keys loaded ok"
 
-      - name: Convert XCI to NSP
-        script: |
-          mkdir -p game_nsp
-          XCI_FILE=$(find . -name "*.xci" | head -1)
-          echo "converting: $XCI_FILE"
-          nsz \
-            --keys "$HOME/.switch/prod.keys" \
-            -o game_nsp/ \
-            "$XCI_FILE"
-          count=$(ls game_nsp/*.nsp game_nsp/*.xci 2>/dev/null | wc -l)
-          if [ "$count" -eq 0 ]; then
-            echo "no output"
-            exit 1
-          fi
-          ls -lh game_nsp/
-
       - name: Copy game files into app bundle
         script: |
           mkdir -p ios/Runner/game_files
-          cp game_nsp/* ios/Runner/game_files/
+          XCI_FILE=$(find . -name "*.xci" | head -1)
+          cp "$XCI_FILE" ios/Runner/game_files/
           ls -lh ios/Runner/game_files/
 
       - name: Install pods
@@ -60,5 +44,4 @@ workflows:
 
     artifacts:
       - build/ios/ipa/*.ipa
-      - game_nsp/*
       - /tmp/xcodebuild_logs/*.log
