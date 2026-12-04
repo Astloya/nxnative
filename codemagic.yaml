@@ -29,14 +29,15 @@ workflows:
       - name: Convert XCI to NSP
         script: |
           mkdir -p game_nsp
-          curl -L https://github.com/nicoboss/4NXCI/releases/latest/download/4nxci-macos -o /usr/local/bin/4nxci
-          chmod +x /usr/local/bin/4nxci
           XCI_FILE=$(find . -name "*.xci" | head -1)
           echo "converting: $XCI_FILE"
-          4nxci "$XCI_FILE" -k "$HOME/.switch/prod.keys" -o game_nsp/
-          count=$(ls game_nsp/*.nsp 2>/dev/null | wc -l)
+          nsz \
+            --keys "$HOME/.switch/prod.keys" \
+            -o game_nsp/ \
+            "$XCI_FILE"
+          count=$(ls game_nsp/*.nsp game_nsp/*.xci 2>/dev/null | wc -l)
           if [ "$count" -eq 0 ]; then
-            echo "no NSP output"
+            echo "no output"
             exit 1
           fi
           ls -lh game_nsp/
@@ -44,7 +45,7 @@ workflows:
       - name: Copy game files into app bundle
         script: |
           mkdir -p ios/Runner/game_files
-          cp game_nsp/*.nsp ios/Runner/game_files/
+          cp game_nsp/* ios/Runner/game_files/
           ls -lh ios/Runner/game_files/
 
       - name: Install pods
@@ -59,5 +60,5 @@ workflows:
 
     artifacts:
       - build/ios/ipa/*.ipa
-      - game_nsp/*.nsp
+      - game_nsp/*
       - /tmp/xcodebuild_logs/*.log
